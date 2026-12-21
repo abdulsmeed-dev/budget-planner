@@ -31,11 +31,15 @@ An offline-first cross-platform **Personal Finance & Budget Tracker** built with
 ```text
 budget-planner/
 ├── docs/
-│   ├── proposal.md        # 1-page project proposal
-│   ├── documentation.md   # Technical docs, architecture & DB schema
-│   ├── user_manual.md     # Step-by-step user guide with screenshot slots
-│   ├── Budget_Planner_Presentation.pptx # 12-slide viva presentation with screenshots
-│   └── screenshots/       # App screenshots for manual & slides
+│   ├── Budget_Planner_Proposal.docx      # 1-page proposal (Word)
+│   ├── Budget_Planner_Documentation.docx # Technical documentation (Word)
+│   ├── Budget_Planner_User_Manual.docx   # User manual with screenshots (Word)
+│   ├── Budget_Planner_Presentation.pptx  # 12-slide viva presentation (PowerPoint)
+│   ├── proposal.md                       # 1-page proposal (Markdown)
+│   ├── documentation.md                  # Technical docs (Markdown)
+│   ├── user_manual.md                    # User manual (Markdown)
+│   ├── slides_outline.md                 # Slides outline (Markdown)
+│   └── screenshots/                      # Cropped app screenshots
 ├── lib/
 │   ├── core/              # Constants (PKR-only), themes, formatters
 │   ├── models/            # Data models (User, Transaction, Budget)
@@ -86,7 +90,10 @@ For an archive build, open `ios/Runner.xcworkspace` in Xcode, select a signing t
 
 ## Documentation
 
-- [Project Proposal](docs/proposal.md)
-- [Technical Documentation](docs/documentation.md)
-- [User Manual](docs/user_manual.md)
-- [Viva Presentation Slides (PPTX)](docs/Budget_Planner_Presentation.pptx)
+- **Word & PowerPoint (Ready to Submit):**
+  - [Project Proposal (DOCX)](docs/Budget_Planner_Proposal.docx)
+  - [Technical Documentation (DOCX)](docs/Budget_Planner_Documentation.docx)
+  - [User Manual with Screenshots (DOCX)](docs/Budget_Planner_User_Manual.docx)
+  - [Viva Presentation Slides (PPTX)](docs/Budget_Planner_Presentation.pptx)
+- **Markdown Sources:**
+  - [proposal.md](docs/proposal.md) | [documentation.md](docs/documentation.md) | [user_manual.md](docs/user_manual.md) | [slides_outline.md](docs/slides_outline.md)
