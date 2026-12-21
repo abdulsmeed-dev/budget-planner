@@ -150,6 +150,7 @@ lib/
 │   │   └── home_screen.dart                 # PKR balance, budget bar, inflation card, recent items
 │   ├── transactions/
 │   │   ├── transactions_screen.dart         # Search, filter chips, swipe-to-delete
+│   │   ├── transaction_detail_screen.dart   # Read-only detail view, receipt zoom, edit/delete
 │   │   └── add_transaction_screen.dart      # Add/edit form + receipt photo picker
 │   ├── budgets/
 │   │   └── budgets_screen.dart              # Set Overall/category limits + Safe-to-Spend card

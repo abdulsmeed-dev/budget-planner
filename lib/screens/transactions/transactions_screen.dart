@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../providers/budget_provider.dart';
 import '../../widgets/transaction_tile.dart';
 import 'add_transaction_screen.dart';
+import 'transaction_detail_screen.dart';
 
 /// Displays all PKR transactions with search, filters, edit & swipe-delete
 /// using BudgetProvider (no setState).
@@ -136,11 +137,13 @@ class TransactionsScreen extends StatelessWidget {
                           child: TransactionTile(
                             transaction: tx,
                             onTap: () {
+                              if (tx.id == null) return;
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      AddTransactionScreen(existing: tx),
+                                  builder: (_) => TransactionDetailScreen(
+                                    transactionId: tx.id!,
+                                  ),
                                 ),
                               );
                             },

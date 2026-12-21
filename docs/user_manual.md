@@ -28,7 +28,7 @@ The **Home** tab shows an instant overview of your finances:
 - **Current Balance (PKR):** Total Income minus Total Expense.
 - **Monthly Budget bar** (once an `Overall` limit is set): Green (< 80%), Amber (80–99%), Red (100%+).
 - **Pakistan Inflation Card:** Shows Pakistan's latest annual CPI inflation rate from the World Bank API. Tap the refresh icon to update (works offline with cached data).
-- **Recent Transactions:** Your 5 latest entries; tap any item to edit or delete it.
+- **Recent Transactions:** Your 5 latest entries; tap any item to open its **Transaction Details** page.
 - **`+` button:** Quickly add a new transaction.
 
 ![Home Dashboard](screenshots/03_home.png)
@@ -42,7 +42,7 @@ The **Home** tab shows an instant overview of your finances:
 4. Pick a **Category**, **Date**, and optional **Note**.
 5. *(Optional)* Tap **Camera** to snap a receipt photo or **Gallery** to attach an existing photo. Tap **X** to remove it.
 6. Tap **Save Transaction**.
-7. To edit or delete later, tap the transaction (or tap the trash icon inside the Edit screen).
+7. To view, edit, or delete later, tap any transaction to open **Transaction Details** (where you can also tap the receipt photo to zoom in, tap **Edit Transaction**, or tap **Delete Transaction**).
 
 ![Add Transaction](screenshots/04_add_transaction.png)
 

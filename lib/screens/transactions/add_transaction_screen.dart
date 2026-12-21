@@ -118,37 +118,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     Navigator.pop(context);
   }
 
-  Future<void> _delete() async {
-    final id = widget.existing?.id;
-    if (id == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Transaction'),
-        content: const Text(
-          'Are you sure you want to delete this transaction?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppTheme.expenseColor),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await context.read<BudgetProvider>().deleteTransaction(id);
-    if (!mounted) return;
-    Navigator.pop(context);
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BudgetProvider>();
@@ -158,17 +127,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Transaction' : 'Add Transaction'),
-        actions: [
-          if (_isEditing)
-            IconButton(
-              tooltip: 'Delete',
-              icon: const Icon(
-                Icons.delete_outline,
-                color: AppTheme.expenseColor,
-              ),
-              onPressed: _delete,
-            ),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

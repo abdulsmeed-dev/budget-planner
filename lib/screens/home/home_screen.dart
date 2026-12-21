@@ -9,6 +9,7 @@ import '../../providers/budget_provider.dart';
 import '../../widgets/inflation_card.dart';
 import '../../widgets/transaction_tile.dart';
 import '../transactions/add_transaction_screen.dart';
+import '../transactions/transaction_detail_screen.dart';
 
 /// Home dashboard tab using Provider for all state (no setState).
 class HomeScreen extends StatelessWidget {
@@ -187,10 +188,13 @@ class HomeScreen extends StatelessWidget {
                   (tx) => TransactionTile(
                     transaction: tx,
                     onTap: () {
+                      if (tx.id == null) return;
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => AddTransactionScreen(existing: tx),
+                          builder: (_) => TransactionDetailScreen(
+                            transactionId: tx.id!,
+                          ),
                         ),
                       );
                     },
