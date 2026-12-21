@@ -1,6 +1,6 @@
 # Budget Planner
 
-An offline-first cross-platform **Personal Finance & Budget Tracker** built with **Flutter**, developed for the **Mobile Application Development** course project. Default currency is **PKR (Pakistani Rupee)** with live multi-currency conversion powered by Open ExchangeRate-API.
+An offline-first cross-platform **Personal Finance & Budget Tracker** built with **Flutter**, developed for the **Mobile Application Development** course project. Exclusively designed for **PKR (Pakistani Rupee / Rs.)** budgeting, with live **Pakistan CPI inflation insights** powered by the World Bank API.
 
 > **Repository:** https://github.com/abdulsmeed-dev/budget-planner  
 > **Deadline:** 31 December 2026
@@ -8,12 +8,12 @@ An offline-first cross-platform **Personal Finance & Budget Tracker** built with
 ## Planned Features
 
 - **Local Authentication:** Sign-up, sign-in, logout, and persistent sessions with salted SHA-256 hashing in SQLite (`sqflite` + `crypto` + `shared_preferences`).
-- **Income & Expense CRUD:** Track transactions with categories, notes, dates, search, and filters.
+- **PKR Income & Expense CRUD:** Track transactions exclusively in PKR (`Rs.`) with categories, notes, dates, search, and filters.
 - **Monthly & Category Budgets:** Track overall and per-category limits in PKR with progress indicators and a daily **Safe-to-Spend** calculator.
-- **Multi-Currency Conversion (External API):** Live rates from `https://open.er-api.com/v6/latest/PKR` (free, no API key required) with SQLite caching for offline use.
+- **Pakistan Inflation Insights (External API):** Live annual Pakistan CPI inflation data from the [World Bank Open Data API](https://api.worldbank.org/v2/country/PK/indicator/FP.CPI.TOTL.ZG?format=json&per_page=6) (free, no API key required) with SQLite caching for offline use and purchasing-power budget estimates.
 - **Push Notifications (Mobile Feature):** Local budget alerts (80% warning & 100% limit reached) and optional daily expense reminders.
 - **Receipt Camera Integration (Mobile Feature):** Capture or attach receipt images from the camera or gallery.
-- **Analytics & Export:** Interactive spending charts (`fl_chart`) and CSV report sharing.
+- **Analytics & Export:** Interactive spending charts (`fl_chart`), inflation trend chart, and CSV report sharing.
 - **Light & Dark Mode:** Clean Material 3 UI responsive across Android and iOS.
 
 ## Tech Stack
@@ -21,7 +21,7 @@ An offline-first cross-platform **Personal Finance & Budget Tracker** built with
 - **Framework:** Flutter `3.44.2` / Dart `3.12.2`
 - **State Management:** `provider`
 - **Local Storage:** `sqflite`, `path`, `shared_preferences`
-- **Networking / API:** `http` → [Open ExchangeRate-API](https://open.er-api.com/)
+- **Networking / API:** `http` → World Bank Pakistan CPI Inflation API
 - **Charts & Formatting:** `fl_chart`, `intl`
 - **Notifications & Camera:** `flutter_local_notifications`, `timezone`, `image_picker`, `path_provider`
 - **Export:** `csv`, `share_plus`
@@ -34,11 +34,11 @@ budget-planner/
 │   ├── proposal.md        # 1-page project proposal
 │   └── screenshots/       # App screenshots for manual & slides
 ├── lib/
-│   ├── core/              # Constants, themes, formatters, helpers
-│   ├── models/            # Data models (User, Transaction, Budget, ExchangeRate)
+│   ├── core/              # Constants (PKR-only), themes, formatters, helpers
+│   ├── models/            # Data models (User, Transaction, Budget, InflationEntry)
 │   ├── providers/         # ChangeNotifier state providers
 │   ├── screens/           # Feature screens (auth, dashboard, transactions, budgets, analytics, settings)
-│   ├── services/          # SQLite DB, auth, currency API, notifications, receipts, CSV export
+│   ├── services/          # SQLite DB, auth, inflation API, notifications, receipts, CSV export
 │   └── widgets/           # Reusable UI components
 └── test/                  # Unit and widget tests
 ```
