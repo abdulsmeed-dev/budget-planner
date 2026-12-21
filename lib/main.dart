@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +10,7 @@ import 'providers/auth_provider.dart';
 import 'providers/budget_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/main_shell.dart';
+import 'screens/splash_screen.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -88,6 +91,23 @@ class _AuthWrapper extends StatefulWidget {
 
 class _AuthWrapperState extends State<_AuthWrapper> {
   int? _loadedUserId;
+  bool _showSplash = true;
+  Timer? _splashTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Show the branded splash screen briefly on startup.
+    _splashTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _showSplash = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _splashTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +122,8 @@ class _AuthWrapperState extends State<_AuthWrapper> {
       });
     }
 
-    if (auth.isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+    if (_showSplash || auth.isLoading) {
+      return const SplashScreen();
     }
 
     if (!auth.isLoggedIn) {
