@@ -50,8 +50,9 @@ class BudgetsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: limitController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Monthly Limit (PKR)',
                     prefixText: 'Rs. ',
@@ -74,16 +75,14 @@ class BudgetsScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(90, 40),
-            ),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               final limit = double.parse(limitController.text.trim());
               await context.read<BudgetProvider>().saveBudget(
-                    category: selectedCategory,
-                    monthlyLimit: limit,
-                  );
+                category: selectedCategory,
+                monthlyLimit: limit,
+              );
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Save'),
@@ -106,73 +105,79 @@ class BudgetsScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: const Text('Set Limit'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
-        children: [
-          if (safeDaily != null)
-            Card(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
-              child: ListTile(
-                leading: const Icon(
-                  Icons.shield_outlined,
-                  color: AppTheme.primaryColor,
-                ),
-                title: const Text(
-                  'Safe to Spend Today',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text('Based on your Overall monthly budget'),
-                trailing: Text(
-                  AppFormatters.formatPkr(safeDaily),
-                  style: const TextStyle(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+          children: [
+            if (safeDaily != null)
+              Card(
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.shield_outlined,
                     color: AppTheme.primaryColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                  ),
+                  title: const Text(
+                    'Safe to Spend Today',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Based on your Overall monthly budget'),
+                  trailing: Text(
+                    AppFormatters.formatPkr(safeDaily),
+                    style: const TextStyle(
+                      color: AppTheme.primaryColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
                 ),
               ),
-            ),
-          const SizedBox(height: 12),
-          if (budgets.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    Icon(Icons.savings_outlined, size: 48, color: Colors.grey),
-                    SizedBox(height: 8),
-                    Text(
-                      'No budgets set yet.',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Tap "Set Limit" to add an Overall or category budget and get 80% / 100% alerts.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ],
+            const SizedBox(height: 12),
+            if (budgets.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.savings_outlined,
+                        size: 48,
+                        color: Colors.grey,
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'No budgets set yet.',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Tap "Set Limit" to add an Overall or category budget and get 80% / 100% alerts.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              ...budgets.map(
+                (budget) => _BudgetCard(
+                  budget: budget,
+                  spent: provider.spentInCategory(budget.category),
+                  onEdit: () => _showBudgetDialog(
+                    context,
+                    initialCategory: budget.category,
+                    initialLimit: budget.monthlyLimit,
+                  ),
+                  onDelete: () {
+                    if (budget.id != null) {
+                      context.read<BudgetProvider>().deleteBudget(budget.id!);
+                    }
+                  },
                 ),
               ),
-            )
-          else
-            ...budgets.map(
-              (budget) => _BudgetCard(
-                budget: budget,
-                spent: provider.spentInCategory(budget.category),
-                onEdit: () => _showBudgetDialog(
-                  context,
-                  initialCategory: budget.category,
-                  initialLimit: budget.monthlyLimit,
-                ),
-                onDelete: () {
-                  if (budget.id != null) {
-                    context.read<BudgetProvider>().deleteBudget(budget.id!);
-                  }
-                },
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -193,14 +198,15 @@ class _BudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ratio =
-        budget.monthlyLimit <= 0 ? 0.0 : (spent / budget.monthlyLimit);
+    final ratio = budget.monthlyLimit <= 0
+        ? 0.0
+        : (spent / budget.monthlyLimit);
     final pct = (ratio * 100).round();
     final progressColor = ratio >= 1.0
         ? AppTheme.expenseColor
         : ratio >= 0.8
-            ? AppTheme.warningColor
-            : AppTheme.incomeColor;
+        ? AppTheme.warningColor
+        : AppTheme.incomeColor;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -258,4 +264,3 @@ class _BudgetCard extends StatelessWidget {
     );
   }
 }
-

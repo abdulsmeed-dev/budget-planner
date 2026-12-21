@@ -44,9 +44,9 @@ class ReportsScreen extends StatelessWidget {
       await ExportService.shareTransactionsCsv(transactions);
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export failed: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
   }
 
@@ -61,138 +61,140 @@ class ReportsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Reports & Settings')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Spending Breakdown (${provider.selectedMonth})',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (entries.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Center(
-                        child: Text(
-                          'Add some expenses to see your chart.',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      ),
-                    )
-                  else ...[
-                    SizedBox(
-                      height: 200,
-                      child: PieChart(
-                        PieChartData(
-                          sectionsSpace: 2,
-                          centerSpaceRadius: 42,
-                          sections: List.generate(entries.length, (i) {
-                            final item = entries[i];
-                            final pct = totalMonthExpense == 0
-                                ? 0
-                                : (item.value / totalMonthExpense * 100);
-                            return PieChartSectionData(
-                              color: _chartColors[i % _chartColors.length],
-                              value: item.value,
-                              radius: 55,
-                              title: '${pct.toStringAsFixed(0)}%',
-                              titleStyle: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            );
-                          }),
-                        ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Spending Breakdown (${provider.selectedMonth})',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    ...List.generate(entries.length, (i) {
-                      final item = entries[i];
-                      final color = _chartColors[i % _chartColors.length];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 12,
-                              height: 12,
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(item.key)),
-                            Text(
-                              AppFormatters.formatPkr(item.value),
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ],
+                    if (entries.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(
+                          child: Text(
+                            'Add some expenses to see your chart.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
                         ),
-                      );
-                    }),
+                      )
+                    else ...[
+                      SizedBox(
+                        height: 200,
+                        child: PieChart(
+                          PieChartData(
+                            sectionsSpace: 2,
+                            centerSpaceRadius: 42,
+                            sections: List.generate(entries.length, (i) {
+                              final item = entries[i];
+                              final pct = totalMonthExpense == 0
+                                  ? 0
+                                  : (item.value / totalMonthExpense * 100);
+                              return PieChartSectionData(
+                                color: _chartColors[i % _chartColors.length],
+                                value: item.value,
+                                radius: 55,
+                                title: '${pct.toStringAsFixed(0)}%',
+                                titleStyle: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ...List.generate(entries.length, (i) {
+                        final item = entries[i];
+                        final color = _chartColors[i % _chartColors.length];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 12,
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(item.key)),
+                              Text(
+                                AppFormatters.formatPkr(item.value),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
                   ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(user?.name ?? 'User'),
+                    subtitle: Text(user?.email ?? ''),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.file_download_outlined),
+                    title: const Text('Export Transactions (CSV)'),
+                    subtitle: const Text('Share your PKR expense report'),
+                    trailing: const Icon(Icons.share_outlined),
+                    onTap: () => _exportCsv(context),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: Icon(
+                      isDarkMode
+                          ? Icons.dark_mode_outlined
+                          : Icons.light_mode_outlined,
+                    ),
+                    title: const Text('Dark Mode'),
+                    value: isDarkMode,
+                    onChanged: (_) => onToggleTheme(),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.logout_rounded,
+                      color: AppTheme.expenseColor,
+                    ),
+                    title: const Text(
+                      'Log Out',
+                      style: TextStyle(color: AppTheme.expenseColor),
+                    ),
+                    onTap: () => context.read<AuthProvider>().logout(),
+                  ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.person_outline),
-                  title: Text(user?.name ?? 'User'),
-                  subtitle: Text(user?.email ?? ''),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.file_download_outlined),
-                  title: const Text('Export Transactions (CSV)'),
-                  subtitle: const Text('Share your PKR expense report'),
-                  trailing: const Icon(Icons.share_outlined),
-                  onTap: () => _exportCsv(context),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  secondary: Icon(
-                    isDarkMode
-                        ? Icons.dark_mode_outlined
-                        : Icons.light_mode_outlined,
-                  ),
-                  title: const Text('Dark Mode'),
-                  value: isDarkMode,
-                  onChanged: (_) => onToggleTheme(),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(
-                    Icons.logout_rounded,
-                    color: AppTheme.expenseColor,
-                  ),
-                  title: const Text(
-                    'Log Out',
-                    style: TextStyle(color: AppTheme.expenseColor),
-                  ),
-                  onTap: () => context.read<AuthProvider>().logout(),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
-

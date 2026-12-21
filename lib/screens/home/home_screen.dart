@@ -85,119 +85,125 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         child: const Icon(Icons.add),
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadInflation,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-          children: [
-            // PKR Balance Summary Card
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor,
-                borderRadius: BorderRadius.circular(20),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _loadInflation,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+            children: [
+              // PKR Balance Summary Card
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Current Balance (PKR)',
+                      style: TextStyle(color: Colors.white70, fontSize: 14),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      AppFormatters.formatPkr(budgetProvider.currentBalance),
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _SummaryMiniTile(
+                            label: 'Income',
+                            amount: AppFormatters.formatPkr(
+                              budgetProvider.totalIncome,
+                            ),
+                            icon: Icons.arrow_downward_rounded,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _SummaryMiniTile(
+                            label: 'Expense',
+                            amount: AppFormatters.formatPkr(
+                              budgetProvider.totalExpense,
+                            ),
+                            icon: Icons.arrow_upward_rounded,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Current Balance (PKR)',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    AppFormatters.formatPkr(budgetProvider.currentBalance),
-                    style: textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+              if (overall != null) ...[
+                const SizedBox(height: 12),
+                _MonthlyBudgetMiniCard(
+                  spent: budgetProvider.monthExpense,
+                  limit: overall.monthlyLimit,
+                ),
+              ],
+              const SizedBox(height: 12),
+              // Simple World Bank API Card (External API requirement)
+              InflationCard(
+                info: _inflationInfo,
+                isLoading: _loadingInflation,
+                onRefresh: _loadInflation,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Recent Transactions',
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (recent.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.inbox_outlined,
+                          size: 40,
+                          color: Colors.grey,
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'No transactions yet.',
+                          style: TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Tap the + button to add your first PKR income or expense.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _SummaryMiniTile(
-                          label: 'Income',
-                          amount: AppFormatters.formatPkr(
-                            budgetProvider.totalIncome,
-                          ),
-                          icon: Icons.arrow_downward_rounded,
+                )
+              else
+                ...recent.map(
+                  (tx) => TransactionTile(
+                    transaction: tx,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AddTransactionScreen(existing: tx),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _SummaryMiniTile(
-                          label: 'Expense',
-                          amount: AppFormatters.formatPkr(
-                            budgetProvider.totalExpense,
-                          ),
-                          icon: Icons.arrow_upward_rounded,
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                ],
-              ),
-            ),
-            if (overall != null) ...[
-              const SizedBox(height: 12),
-              _MonthlyBudgetMiniCard(
-                spent: budgetProvider.monthExpense,
-                limit: overall.monthlyLimit,
-              ),
+                ),
             ],
-            const SizedBox(height: 12),
-            // Simple World Bank API Card (External API requirement)
-            InflationCard(
-              info: _inflationInfo,
-              isLoading: _loadingInflation,
-              onRefresh: _loadInflation,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Recent Transactions',
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (recent.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Icon(Icons.inbox_outlined, size: 40, color: Colors.grey),
-                      SizedBox(height: 8),
-                      Text(
-                        'No transactions yet.',
-                        style: TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Tap the + button to add your first PKR income or expense.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              ...recent.map(
-                (tx) => TransactionTile(
-                  transaction: tx,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AddTransactionScreen(existing: tx),
-                      ),
-                    );
-                  },
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -208,10 +214,7 @@ class _MonthlyBudgetMiniCard extends StatelessWidget {
   final double spent;
   final double limit;
 
-  const _MonthlyBudgetMiniCard({
-    required this.spent,
-    required this.limit,
-  });
+  const _MonthlyBudgetMiniCard({required this.spent, required this.limit});
 
   @override
   Widget build(BuildContext context) {
@@ -219,8 +222,8 @@ class _MonthlyBudgetMiniCard extends StatelessWidget {
     final color = ratio >= 1.0
         ? AppTheme.expenseColor
         : ratio >= 0.8
-            ? AppTheme.warningColor
-            : AppTheme.incomeColor;
+        ? AppTheme.warningColor
+        : AppTheme.incomeColor;
 
     return Card(
       child: Padding(
