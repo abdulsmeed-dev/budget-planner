@@ -82,3 +82,4 @@ class AuthService {
     await prefs.setInt(_sessionKey, userId);
   }
 }
+

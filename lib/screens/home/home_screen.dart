@@ -4,10 +4,14 @@ import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/budget_provider.dart';
 import '../../services/inflation_service.dart';
 import '../../widgets/inflation_card.dart';
+import '../../widgets/transaction_tile.dart';
+import '../transactions/add_transaction_screen.dart';
 
-/// Home dashboard tab showing PKR balance summary and the World Bank API card.
+/// Home dashboard tab showing live PKR balance, budget progress,
+/// the simple World Bank inflation card, and recent transactions.
 class HomeScreen extends StatefulWidget {
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
@@ -46,7 +50,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
+    final budgetProvider = context.watch<BudgetProvider>();
     final textTheme = Theme.of(context).textTheme;
+    final recent = budgetProvider.transactions.take(5).toList();
+    final overall = budgetProvider.overallBudget;
 
     return Scaffold(
       appBar: AppBar(
@@ -68,12 +75,22 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Add Transaction',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
+          );
+        },
+        child: const Icon(Icons.add),
+      ),
       body: RefreshIndicator(
         onRefresh: _loadInflation,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
           children: [
-            // PKR Balance Summary Card (will connect to live SQLite totals next).
+            // PKR Balance Summary Card
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -89,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    AppFormatters.formatPkr(0),
+                    AppFormatters.formatPkr(budgetProvider.currentBalance),
                     style: textTheme.headlineMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -101,7 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: _SummaryMiniTile(
                           label: 'Income',
-                          amount: AppFormatters.formatPkr(0),
+                          amount: AppFormatters.formatPkr(
+                            budgetProvider.totalIncome,
+                          ),
                           icon: Icons.arrow_downward_rounded,
                         ),
                       ),
@@ -109,7 +128,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: _SummaryMiniTile(
                           label: 'Expense',
-                          amount: AppFormatters.formatPkr(0),
+                          amount: AppFormatters.formatPkr(
+                            budgetProvider.totalExpense,
+                          ),
                           icon: Icons.arrow_upward_rounded,
                         ),
                       ),
@@ -118,8 +139,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            // Simple World Bank API Card (External API requirement).
+            if (overall != null) ...[
+              const SizedBox(height: 12),
+              _MonthlyBudgetMiniCard(
+                spent: budgetProvider.monthExpense,
+                limit: overall.monthlyLimit,
+              ),
+            ],
+            const SizedBox(height: 12),
+            // Simple World Bank API Card (External API requirement)
             InflationCard(
               info: _inflationInfo,
               isLoading: _loadingInflation,
@@ -133,26 +161,98 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    Icon(Icons.inbox_outlined, size: 40, color: Colors.grey),
-                    SizedBox(height: 8),
-                    Text(
-                      'No transactions yet.',
-                      style: TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Add Transaction screen is coming in the next step.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ],
+            if (recent.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Icon(Icons.inbox_outlined, size: 40, color: Colors.grey),
+                      SizedBox(height: 8),
+                      Text(
+                        'No transactions yet.',
+                        style: TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Tap the + button to add your first PKR income or expense.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              ...recent.map(
+                (tx) => TransactionTile(
+                  transaction: tx,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AddTransactionScreen(existing: tx),
+                      ),
+                    );
+                  },
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthlyBudgetMiniCard extends StatelessWidget {
+  final double spent;
+  final double limit;
+
+  const _MonthlyBudgetMiniCard({
+    required this.spent,
+    required this.limit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = limit <= 0 ? 0.0 : spent / limit;
+    final color = ratio >= 1.0
+        ? AppTheme.expenseColor
+        : ratio >= 0.8
+            ? AppTheme.warningColor
+            : AppTheme.incomeColor;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Monthly Budget',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  '${(ratio * 100).round()}%',
+                  style: TextStyle(color: color, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: ratio.clamp(0.0, 1.0),
+              minHeight: 7,
+              borderRadius: BorderRadius.circular(8),
+              color: color,
+              backgroundColor: color.withValues(alpha: 0.15),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${AppFormatters.formatPkr(spent)} of ${AppFormatters.formatPkr(limit)}',
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
           ],
         ),

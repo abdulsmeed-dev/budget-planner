@@ -28,3 +28,4 @@ class AppFormatters {
     return DateFormat('dd MMM yyyy').format(parsed);
   }
 }
+

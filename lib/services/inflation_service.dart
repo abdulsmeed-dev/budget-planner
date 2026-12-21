@@ -68,3 +68,4 @@ class InflationService {
     return InflationInfo(year: year, ratePercent: rate, isFromCache: true);
   }
 }
+

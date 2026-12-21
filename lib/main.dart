@@ -5,15 +5,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/constants.dart';
 import 'core/theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/budget_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/main_shell.dart';
+import 'services/notification_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.init();
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()..loadSession()),
+        ChangeNotifierProvider(create: (_) => BudgetProvider()),
       ],
       child: const BudgetPlannerApp(),
     ),
@@ -66,8 +71,9 @@ class _BudgetPlannerAppState extends State<BudgetPlannerApp> {
   }
 }
 
-/// Decides whether to show a loader, LoginScreen, or MainShell.
-class _AuthWrapper extends StatelessWidget {
+/// Decides whether to show a loader, LoginScreen, or MainShell,
+/// and loads SQLite data whenever the active user changes.
+class _AuthWrapper extends StatefulWidget {
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
 
@@ -77,8 +83,24 @@ class _AuthWrapper extends StatelessWidget {
   });
 
   @override
+  State<_AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<_AuthWrapper> {
+  int? _loadedUserId;
+
+  @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final userId = auth.currentUser?.id;
+
+    if (_loadedUserId != userId) {
+      _loadedUserId = userId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<BudgetProvider>().loadForUser(userId);
+      });
+    }
 
     if (auth.isLoading) {
       return const Scaffold(
@@ -91,8 +113,8 @@ class _AuthWrapper extends StatelessWidget {
     }
 
     return MainShell(
-      isDarkMode: isDarkMode,
-      onToggleTheme: onToggleTheme,
+      isDarkMode: widget.isDarkMode,
+      onToggleTheme: widget.onToggleTheme,
     );
   }
 }

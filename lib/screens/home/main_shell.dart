@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../budgets/budgets_screen.dart';
+import '../reports/reports_screen.dart';
+import '../transactions/transactions_screen.dart';
 import 'home_screen.dart';
 
 /// Main bottom-navigation shell shown after the user logs in.
@@ -27,20 +30,11 @@ class _MainShellState extends State<MainShell> {
         isDarkMode: widget.isDarkMode,
         onToggleTheme: widget.onToggleTheme,
       ),
-      const _ComingSoonPage(
-        title: 'Transactions',
-        icon: Icons.receipt_long_rounded,
-        message: 'PKR transactions list & receipt photos coming next.',
-      ),
-      const _ComingSoonPage(
-        title: 'Budgets',
-        icon: Icons.pie_chart_outline_rounded,
-        message: 'Monthly PKR budgets & 80%/100% alerts coming next.',
-      ),
-      const _ComingSoonPage(
-        title: 'Reports',
-        icon: Icons.bar_chart_rounded,
-        message: 'Category chart & CSV export coming next.',
+      const TransactionsScreen(),
+      const BudgetsScreen(),
+      ReportsScreen(
+        isDarkMode: widget.isDarkMode,
+        onToggleTheme: widget.onToggleTheme,
       ),
     ];
 
@@ -72,42 +66,6 @@ class _MainShellState extends State<MainShell> {
             label: 'Reports',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ComingSoonPage extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final String message;
-
-  const _ComingSoonPage({
-    required this.title,
-    required this.icon,
-    required this.message,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 56, color: Colors.grey),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
