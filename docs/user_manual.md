@@ -57,6 +57,8 @@ Open the **History** tab to browse all saved transactions:
 
 ![Transactions History](screenshots/05_history.png)
 
+![Transaction Details](screenshots/05b_transaction_detail.png)
+
 ---
 
 ## 6. Budgets & Alerts
