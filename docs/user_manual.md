@@ -19,6 +19,8 @@ When you open the app, a teal **Budget Planner** splash screen appears briefly w
 
 ![Login Screen](screenshots/02_login.png)
 
+![Sign Up Screen](screenshots/02b_signup.png)
+
 ---
 
 ## 3. Home Dashboard
