@@ -2,7 +2,7 @@
 
 Welcome to **Budget Planner**, a simple mobile app to track your income, expenses, and monthly budgets in **PKR (`Rs.`)**.
 
-> *Replace the placeholder screenshot links below with real screenshots captured from your Android/iOS device saved in `docs/screenshots/`.*
+> *Screenshots below were captured directly from a physical Android device (V2424, Android 16).*
 
 ---
 
