@@ -5,7 +5,7 @@ import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 
-/// Simple Sign Up screen styled to match LoginScreen (creates a local SQLite user).
+/// Simple Sign Up screen styled to match LoginScreen using Provider (no setState).
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -20,10 +20,6 @@ class _SignupScreenState extends State<SignupScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
 
-  bool _isSubmitting = false;
-  bool _hidePassword = true;
-  bool _hideConfirmPassword = true;
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -36,14 +32,12 @@ class _SignupScreenState extends State<SignupScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isSubmitting = true);
     final error = await context.read<AuthProvider>().register(
           name: _nameController.text,
           email: _emailController.text,
           password: _passwordController.text,
         );
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
 
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -59,6 +53,7 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final auth = context.watch<AuthProvider>();
 
     return Scaffold(
       appBar: AppBar(),
@@ -128,18 +123,18 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _passwordController,
-                    obscureText: _hidePassword,
+                    obscureText: auth.hideSignupPassword,
                     decoration: InputDecoration(
                       labelText: 'Password',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _hidePassword
+                          auth.hideSignupPassword
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
                         ),
                         onPressed: () =>
-                            setState(() => _hidePassword = !_hidePassword),
+                            context.read<AuthProvider>().toggleSignupPassword(),
                       ),
                     ),
                     validator: (value) {
@@ -152,19 +147,19 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _confirmController,
-                    obscureText: _hideConfirmPassword,
+                    obscureText: auth.hideConfirmPassword,
                     decoration: InputDecoration(
                       labelText: 'Confirm Password',
                       prefixIcon: const Icon(Icons.lock_reset_outlined),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _hideConfirmPassword
+                          auth.hideConfirmPassword
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
                         ),
-                        onPressed: () => setState(
-                          () => _hideConfirmPassword = !_hideConfirmPassword,
-                        ),
+                        onPressed: () => context
+                            .read<AuthProvider>()
+                            .toggleConfirmPassword(),
                       ),
                     ),
                     validator: (value) {
@@ -176,8 +171,8 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submit,
-                    child: _isSubmitting
+                    onPressed: auth.isSubmitting ? null : _submit,
+                    child: auth.isSubmitting
                         ? const SizedBox(
                             height: 20,
                             width: 20,

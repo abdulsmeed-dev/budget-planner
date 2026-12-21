@@ -4,20 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../providers/app_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/budget_provider.dart';
 import '../../services/export_service.dart';
 
-/// Simple Reports & Settings tab: category pie chart, CSV export, theme & logout.
+/// Simple Reports & Settings tab using Provider (no setState).
 class ReportsScreen extends StatelessWidget {
-  final bool isDarkMode;
-  final VoidCallback onToggleTheme;
-
-  const ReportsScreen({
-    super.key,
-    required this.isDarkMode,
-    required this.onToggleTheme,
-  });
+  const ReportsScreen({super.key});
 
   static const List<Color> _chartColors = [
     Color(0xFF0D9488),
@@ -44,14 +38,15 @@ class ReportsScreen extends StatelessWidget {
       await ExportService.shareTransactionsCsv(transactions);
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export failed: $e')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
     final provider = context.watch<BudgetProvider>();
     final user = context.watch<AuthProvider>().currentUser;
     final categoryTotals = provider.expenseByCategory;
@@ -169,13 +164,14 @@ class ReportsScreen extends StatelessWidget {
                   const Divider(height: 1),
                   SwitchListTile(
                     secondary: Icon(
-                      isDarkMode
+                      app.isDarkMode
                           ? Icons.dark_mode_outlined
                           : Icons.light_mode_outlined,
                     ),
                     title: const Text('Dark Mode'),
-                    value: isDarkMode,
-                    onChanged: (_) => onToggleTheme(),
+                    value: app.isDarkMode,
+                    onChanged: (_) =>
+                        context.read<AppProvider>().toggleTheme(),
                   ),
                   const Divider(height: 1),
                   ListTile(

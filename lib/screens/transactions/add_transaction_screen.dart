@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../models/transaction_model.dart';
@@ -11,7 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/budget_provider.dart';
 import '../../services/receipt_service.dart';
 
-/// Form screen to add a new PKR transaction or edit an existing one.
+/// Form screen to add or edit a PKR transaction using BudgetProvider (no setState).
 /// Includes optional Camera / Gallery receipt photo attachment.
 class AddTransactionScreen extends StatefulWidget {
   final TransactionModel? existing;
@@ -28,12 +27,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
 
-  late String _type;
-  late String _category;
-  late DateTime _selectedDate;
-  String? _receiptPath;
-  bool _isSaving = false;
-
   bool get _isEditing => widget.existing != null;
 
   @override
@@ -44,15 +37,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       _titleController.text = tx.title;
       _amountController.text = tx.amount.toString();
       _noteController.text = tx.note ?? '';
-      _type = tx.type;
-      _category = tx.category;
-      _selectedDate = DateTime.tryParse(tx.date) ?? DateTime.now();
-      _receiptPath = tx.receiptPath;
-    } else {
-      _type = 'expense';
-      _category = AppConstants.expenseCategories.first;
-      _selectedDate = DateTime.now();
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<BudgetProvider>().initTransactionForm(widget.existing);
+    });
   }
 
   @override
@@ -63,19 +52,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     super.dispose();
   }
 
-  List<String> get _categories => _type == 'income'
-      ? AppConstants.incomeCategories
-      : AppConstants.expenseCategories;
-
   Future<void> _pickDate() async {
+    final provider = context.read<BudgetProvider>();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
+      initialDate: provider.formDate,
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
-    if (picked != null) {
-      setState(() => _selectedDate = picked);
+    if (picked != null && mounted) {
+      context.read<BudgetProvider>().setFormDate(picked);
     }
   }
 
@@ -85,7 +71,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         fromCamera: fromCamera,
       );
       if (path != null && mounted) {
-        setState(() => _receiptPath = path);
+        context.read<BudgetProvider>().setFormReceiptPath(path);
       }
     } catch (e) {
       if (!mounted) return;
@@ -101,23 +87,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final userId = context.read<AuthProvider>().currentUser?.id;
     if (userId == null) return;
 
+    final provider = context.read<BudgetProvider>();
     final amount = double.parse(_amountController.text.trim());
     final tx = TransactionModel(
       id: widget.existing?.id,
       userId: userId,
       title: _titleController.text.trim(),
       amount: amount,
-      type: _type,
-      category: _category,
-      date: AppFormatters.toIsoDate(_selectedDate),
+      type: provider.formType,
+      category: provider.formCategory,
+      date: AppFormatters.toIsoDate(provider.formDate),
       note: _noteController.text.trim().isEmpty
           ? null
           : _noteController.text.trim(),
-      receiptPath: _receiptPath,
+      receiptPath: provider.formReceiptPath,
     );
 
-    setState(() => _isSaving = true);
-    final provider = context.read<BudgetProvider>();
     if (_isEditing) {
       await provider.updateTransaction(tx);
     } else {
@@ -137,6 +122,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<BudgetProvider>();
+    final categories = provider.formCategories;
+    final receiptPath = provider.formReceiptPath;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Transaction' : 'Add Transaction'),
@@ -174,14 +163,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       icon: Icon(Icons.arrow_downward_rounded),
                     ),
                   ],
-                  selected: {_type},
-                  onSelectionChanged: (values) {
-                    final nextType = values.first;
-                    setState(() {
-                      _type = nextType;
-                      _category = _categories.first;
-                    });
-                  },
+                  selected: {provider.formType},
+                  onSelectionChanged: (values) =>
+                      context.read<BudgetProvider>().setFormType(values.first),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -219,20 +203,23 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  initialValue: _categories.contains(_category)
-                      ? _category
-                      : _categories.first,
+                  initialValue: categories.contains(provider.formCategory)
+                      ? provider.formCategory
+                      : categories.first,
+                  key: ValueKey(provider.formType),
                   decoration: const InputDecoration(
                     labelText: 'Category',
                     prefixIcon: Icon(Icons.category_outlined),
                   ),
-                  items: _categories
+                  items: categories
                       .map(
                         (cat) => DropdownMenuItem(value: cat, child: Text(cat)),
                       )
                       .toList(),
                   onChanged: (value) {
-                    if (value != null) setState(() => _category = value);
+                    if (value != null) {
+                      context.read<BudgetProvider>().setFormCategory(value);
+                    }
                   },
                 ),
                 const SizedBox(height: 16),
@@ -242,7 +229,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     title: const Text('Date'),
                     subtitle: Text(
                       AppFormatters.toReadableDate(
-                        AppFormatters.toIsoDate(_selectedDate),
+                        AppFormatters.toIsoDate(provider.formDate),
                       ),
                     ),
                     trailing: const Icon(Icons.chevron_right),
@@ -271,12 +258,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
-                        if (_receiptPath != null &&
-                            File(_receiptPath!).existsSync()) ...[
+                        if (receiptPath != null &&
+                            File(receiptPath).existsSync()) ...[
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12),
                             child: Image.file(
-                              File(_receiptPath!),
+                              File(receiptPath),
                               height: 160,
                               width: double.infinity,
                               fit: BoxFit.cover,
@@ -303,7 +290,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                     _attachReceipt(fromCamera: false),
                               ),
                             ),
-                            if (_receiptPath != null) ...[
+                            if (receiptPath != null) ...[
                               const SizedBox(width: 4),
                               IconButton(
                                 tooltip: 'Remove photo',
@@ -311,8 +298,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                   Icons.close,
                                   color: AppTheme.expenseColor,
                                 ),
-                                onPressed: () =>
-                                    setState(() => _receiptPath = null),
+                                onPressed: () => context
+                                    .read<BudgetProvider>()
+                                    .setFormReceiptPath(null),
                               ),
                             ],
                           ],
@@ -323,7 +311,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton(
-                  onPressed: _isSaving ? null : _save,
+                  onPressed: provider.isSavingForm ? null : _save,
                   child: Text(
                     _isEditing ? 'Update Transaction' : 'Save Transaction',
                   ),

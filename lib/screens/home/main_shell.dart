@@ -1,49 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/app_provider.dart';
 import '../budgets/budgets_screen.dart';
 import '../reports/reports_screen.dart';
 import '../transactions/transactions_screen.dart';
 import 'home_screen.dart';
 
-/// Main bottom-navigation shell shown after the user logs in.
-class MainShell extends StatefulWidget {
-  final bool isDarkMode;
-  final VoidCallback onToggleTheme;
-
-  const MainShell({
-    super.key,
-    required this.isDarkMode,
-    required this.onToggleTheme,
-  });
-
-  @override
-  State<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<MainShell> {
-  int _selectedIndex = 0;
+/// Main bottom-navigation shell using AppProvider (no setState).
+class MainShell extends StatelessWidget {
+  const MainShell({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final screens = [
-      HomeScreen(
-        isDarkMode: widget.isDarkMode,
-        onToggleTheme: widget.onToggleTheme,
-      ),
-      const TransactionsScreen(),
-      const BudgetsScreen(),
-      ReportsScreen(
-        isDarkMode: widget.isDarkMode,
-        onToggleTheme: widget.onToggleTheme,
-      ),
+    final app = context.watch<AppProvider>();
+
+    const screens = [
+      HomeScreen(),
+      TransactionsScreen(),
+      BudgetsScreen(),
+      ReportsScreen(),
     ];
 
     return Scaffold(
-      body: screens[_selectedIndex],
+      body: screens[app.selectedTabIndex],
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
+        selectedIndex: app.selectedTabIndex,
         onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
+            context.read<AppProvider>().setTabIndex(index),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

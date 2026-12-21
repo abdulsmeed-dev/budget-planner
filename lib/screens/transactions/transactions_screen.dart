@@ -6,28 +6,15 @@ import '../../providers/budget_provider.dart';
 import '../../widgets/transaction_tile.dart';
 import 'add_transaction_screen.dart';
 
-/// Displays all PKR transactions with search, type filter, edit, and swipe-delete.
-class TransactionsScreen extends StatefulWidget {
+/// Displays all PKR transactions with search, filters, edit & swipe-delete
+/// using BudgetProvider (no setState).
+class TransactionsScreen extends StatelessWidget {
   const TransactionsScreen({super.key});
-
-  @override
-  State<TransactionsScreen> createState() => _TransactionsScreenState();
-}
-
-class _TransactionsScreenState extends State<TransactionsScreen> {
-  String _searchQuery = '';
-  String _typeFilter = 'all'; // 'all' | 'income' | 'expense'
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BudgetProvider>();
-    final filtered = provider.transactions.where((tx) {
-      if (_typeFilter != 'all' && tx.type != _typeFilter) return false;
-      if (_searchQuery.isEmpty) return true;
-      final q = _searchQuery.toLowerCase();
-      return tx.title.toLowerCase().contains(q) ||
-          tx.category.toLowerCase().contains(q);
-    }).toList();
+    final filtered = provider.filteredTransactions;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Transactions')),
@@ -51,7 +38,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   prefixIcon: Icon(Icons.search),
                 ),
                 onChanged: (value) =>
-                    setState(() => _searchQuery = value.trim()),
+                    context.read<BudgetProvider>().setSearchQuery(value),
               ),
             ),
             Padding(
@@ -60,20 +47,23 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 children: [
                   _FilterChip(
                     label: 'All',
-                    selected: _typeFilter == 'all',
-                    onTap: () => setState(() => _typeFilter = 'all'),
+                    selected: provider.typeFilter == 'all',
+                    onTap: () =>
+                        context.read<BudgetProvider>().setTypeFilter('all'),
                   ),
                   const SizedBox(width: 8),
                   _FilterChip(
                     label: 'Income',
-                    selected: _typeFilter == 'income',
-                    onTap: () => setState(() => _typeFilter = 'income'),
+                    selected: provider.typeFilter == 'income',
+                    onTap: () =>
+                        context.read<BudgetProvider>().setTypeFilter('income'),
                   ),
                   const SizedBox(width: 8),
                   _FilterChip(
                     label: 'Expense',
-                    selected: _typeFilter == 'expense',
-                    onTap: () => setState(() => _typeFilter = 'expense'),
+                    selected: provider.typeFilter == 'expense',
+                    onTap: () =>
+                        context.read<BudgetProvider>().setTypeFilter('expense'),
                   ),
                 ],
               ),
@@ -110,9 +100,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           ),
                           onDismissed: (_) {
                             if (tx.id != null) {
-                              context.read<BudgetProvider>().deleteTransaction(
-                                tx.id!,
-                              );
+                              context
+                                  .read<BudgetProvider>()
+                                  .deleteTransaction(tx.id!);
                             }
                           },
                           child: TransactionTile(

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import 'signup_screen.dart';
 
-/// Simple Email & Password login screen using local SQLite auth.
+/// Simple Email & Password login screen using Provider and local SQLite auth.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -18,9 +19,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isSubmitting = false;
-  bool _hidePassword = true;
-
   @override
   void dispose() {
     _emailController.dispose();
@@ -31,13 +29,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isSubmitting = true);
     final error = await context.read<AuthProvider>().login(
           email: _emailController.text,
           password: _passwordController.text,
         );
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
 
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -49,6 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final auth = context.watch<AuthProvider>();
 
     return Scaffold(
       body: SafeArea(
@@ -74,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Budget Planner',
+                    AppConstants.appName,
                     style: textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -102,18 +99,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _passwordController,
-                    obscureText: _hidePassword,
+                    obscureText: auth.hideLoginPassword,
                     decoration: InputDecoration(
                       labelText: 'Password',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _hidePassword
+                          auth.hideLoginPassword
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
                         ),
                         onPressed: () =>
-                            setState(() => _hidePassword = !_hidePassword),
+                            context.read<AuthProvider>().toggleLoginPassword(),
                       ),
                     ),
                     validator: (value) {
@@ -125,8 +122,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submit,
-                    child: _isSubmitting
+                    onPressed: auth.isSubmitting ? null : _submit,
+                    child: auth.isSubmitting
                         ? const SizedBox(
                             height: 20,
                             width: 20,
@@ -156,4 +153,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-

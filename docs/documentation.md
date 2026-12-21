@@ -26,14 +26,16 @@ The app follows a simple **feature-based layered architecture** using `Provider`
 
 ```mermaid
 flowchart TD
-    UI["Screens & Reusable Widgets"] --> AuthP["AuthProvider"]
+    UI["Screens & Reusable Widgets"] --> AppP["AppProvider (Theme, Splash, Tab, API)"]
+    UI --> AuthP["AuthProvider"]
     UI --> BudgetP["BudgetProvider"]
     AuthP --> AuthS["AuthService (SHA-256 + Session)"]
     BudgetP --> DB["DatabaseHelper (SQLite)"]
     BudgetP --> Notif["NotificationService"]
     UI --> Receipt["ReceiptService (Camera/Gallery)"]
     UI --> Export["ExportService (CSV + Share)"]
-    UI --> Inflation["InflationService (World Bank API)"]
+    AppP --> Prefs["SharedPreferences"]
+    AppP --> Inflation["InflationService (World Bank API)"]
     AuthS --> DB
     AuthS --> Prefs["SharedPreferences"]
     Inflation --> Prefs
@@ -128,8 +130,9 @@ lib/
 │   ├── transaction_model.dart               # Transaction entity + SQLite map helpers
 │   └── budget_model.dart                    # Budget entity + SQLite map helpers
 ├── providers/
-│   ├── auth_provider.dart                   # Session state (login, register, logout)
-│   └── budget_provider.dart                 # Transactions, budgets, totals, Safe-to-Spend, alerts
+│   ├── app_provider.dart                    # Theme, splash timer, bottom tab & World Bank API state
+│   ├── auth_provider.dart                   # Session & auth form state (no setState)
+│   └── budget_provider.dart                 # Transactions, budgets, filters, form & alerts (no setState)
 ├── services/
 │   ├── database_helper.dart                 # SQLite singleton & CRUD queries
 │   ├── auth_service.dart                    # Local registration, login & SHA-256 hashing

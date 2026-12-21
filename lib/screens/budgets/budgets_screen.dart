@@ -7,7 +7,7 @@ import '../../core/theme.dart';
 import '../../models/budget_model.dart';
 import '../../providers/budget_provider.dart';
 
-/// Monthly PKR budgets screen with overall & per-category progress bars.
+/// Monthly PKR budgets screen using BudgetProvider for all state (no setState).
 class BudgetsScreen extends StatelessWidget {
   const BudgetsScreen({super.key});
 
@@ -16,25 +16,28 @@ class BudgetsScreen extends StatelessWidget {
     String? initialCategory,
     double? initialLimit,
   }) async {
+    final options = ['Overall', ...AppConstants.expenseCategories];
+    context
+        .read<BudgetProvider>()
+        .setBudgetDialogCategory(initialCategory ?? options.first);
+
     final limitController = TextEditingController(
       text: initialLimit?.toStringAsFixed(0) ?? '',
     );
-    final options = ['Overall', ...AppConstants.expenseCategories];
-    String selectedCategory = initialCategory ?? options.first;
     final formKey = GlobalKey<FormState>();
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Set Monthly Budget'),
-        content: Form(
-          key: formKey,
-          child: StatefulBuilder(
-            builder: (context, setState) => Column(
+      builder: (ctx) => Consumer<BudgetProvider>(
+        builder: (context, budgetProvider, _) => AlertDialog(
+          title: const Text('Set Monthly Budget'),
+          content: Form(
+            key: formKey,
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  initialValue: selectedCategory,
+                  initialValue: budgetProvider.budgetDialogCategory,
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: options
                       .map(
@@ -43,7 +46,9 @@ class BudgetsScreen extends StatelessWidget {
                       .toList(),
                   onChanged: (value) {
                     if (value != null) {
-                      setState(() => selectedCategory = value);
+                      context
+                          .read<BudgetProvider>()
+                          .setBudgetDialogCategory(value);
                     }
                   },
                 ),
@@ -68,26 +73,28 @@ class BudgetsScreen extends StatelessWidget {
               ],
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(90, 40),
+              ),
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                final limit = double.parse(limitController.text.trim());
+                await context.read<BudgetProvider>().saveBudget(
+                      category: budgetProvider.budgetDialogCategory,
+                      monthlyLimit: limit,
+                    );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              final limit = double.parse(limitController.text.trim());
-              await context.read<BudgetProvider>().saveBudget(
-                category: selectedCategory,
-                monthlyLimit: limit,
-              );
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }
@@ -198,15 +205,14 @@ class _BudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ratio = budget.monthlyLimit <= 0
-        ? 0.0
-        : (spent / budget.monthlyLimit);
+    final ratio =
+        budget.monthlyLimit <= 0 ? 0.0 : (spent / budget.monthlyLimit);
     final pct = (ratio * 100).round();
     final progressColor = ratio >= 1.0
         ? AppTheme.expenseColor
         : ratio >= 0.8
-        ? AppTheme.warningColor
-        : AppTheme.incomeColor;
+            ? AppTheme.warningColor
+            : AppTheme.incomeColor;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

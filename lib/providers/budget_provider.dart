@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/constants.dart';
 import '../core/formatters.dart';
 import '../models/budget_model.dart';
 import '../models/transaction_model.dart';
 import '../services/database_helper.dart';
 import '../services/notification_service.dart';
 
-/// Manages PKR transactions, monthly budgets, totals, and budget alert checks.
+/// Manages PKR transactions, monthly budgets, totals, alerts,
+/// and UI filter/form state using Provider (no setState).
 class BudgetProvider extends ChangeNotifier {
   final DatabaseHelper _db = DatabaseHelper.instance;
 
@@ -16,10 +18,104 @@ class BudgetProvider extends ChangeNotifier {
   List<BudgetModel> _budgets = [];
   String _selectedMonth = AppFormatters.toMonthKey(DateTime.now());
 
+  // History screen filter state.
+  String _searchQuery = '';
+  String _typeFilter = 'all'; // 'all' | 'income' | 'expense'
+
+  // Budget dialog state.
+  String _budgetDialogCategory = 'Overall';
+
+  // Add/Edit Transaction form state.
+  String _formType = 'expense';
+  String _formCategory = AppConstants.expenseCategories.first;
+  DateTime _formDate = DateTime.now();
+  String? _formReceiptPath;
+  bool _isSavingForm = false;
+
   bool get isLoading => _isLoading;
   List<TransactionModel> get transactions => List.unmodifiable(_transactions);
   List<BudgetModel> get budgets => List.unmodifiable(_budgets);
   String get selectedMonth => _selectedMonth;
+
+  String get searchQuery => _searchQuery;
+  String get typeFilter => _typeFilter;
+  String get budgetDialogCategory => _budgetDialogCategory;
+
+  String get formType => _formType;
+  String get formCategory => _formCategory;
+  DateTime get formDate => _formDate;
+  String? get formReceiptPath => _formReceiptPath;
+  bool get isSavingForm => _isSavingForm;
+
+  List<String> get formCategories => _formType == 'income'
+      ? AppConstants.incomeCategories
+      : AppConstants.expenseCategories;
+
+  // -------------------- FILTER & FORM SETTERS --------------------
+
+  void setSearchQuery(String query) {
+    _searchQuery = query.trim();
+    notifyListeners();
+  }
+
+  void setTypeFilter(String filter) {
+    _typeFilter = filter;
+    notifyListeners();
+  }
+
+  List<TransactionModel> get filteredTransactions {
+    return _transactions.where((tx) {
+      if (_typeFilter != 'all' && tx.type != _typeFilter) return false;
+      if (_searchQuery.isEmpty) return true;
+      final q = _searchQuery.toLowerCase();
+      return tx.title.toLowerCase().contains(q) ||
+          tx.category.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  void setBudgetDialogCategory(String category) {
+    _budgetDialogCategory = category;
+    notifyListeners();
+  }
+
+  void initTransactionForm(TransactionModel? existing) {
+    if (existing != null) {
+      _formType = existing.type;
+      _formCategory = existing.category;
+      _formDate = DateTime.tryParse(existing.date) ?? DateTime.now();
+      _formReceiptPath = existing.receiptPath;
+    } else {
+      _formType = 'expense';
+      _formCategory = AppConstants.expenseCategories.first;
+      _formDate = DateTime.now();
+      _formReceiptPath = null;
+    }
+    _isSavingForm = false;
+    notifyListeners();
+  }
+
+  void setFormType(String type) {
+    _formType = type;
+    _formCategory = formCategories.first;
+    notifyListeners();
+  }
+
+  void setFormCategory(String category) {
+    _formCategory = category;
+    notifyListeners();
+  }
+
+  void setFormDate(DateTime date) {
+    _formDate = date;
+    notifyListeners();
+  }
+
+  void setFormReceiptPath(String? path) {
+    _formReceiptPath = path;
+    notifyListeners();
+  }
+
+  // -------------------- DATA LOADING --------------------
 
   /// Loads transactions and current-month budgets for the logged-in user.
   Future<void> loadForUser(int? userId) async {
@@ -116,11 +212,15 @@ class BudgetProvider extends ChangeNotifier {
 
   Future<void> addTransaction(TransactionModel tx) async {
     if (_userId == null) return;
+    _isSavingForm = true;
+    notifyListeners();
+
     final beforeOverall = spentInCategory('Overall');
     final beforeCategory = spentInCategory(tx.category);
 
     await _db.insertTransaction(tx);
     _transactions = await _db.getTransactions(_userId!);
+    _isSavingForm = false;
     notifyListeners();
 
     if (!tx.isIncome && tx.date.startsWith(_selectedMonth)) {
@@ -134,8 +234,12 @@ class BudgetProvider extends ChangeNotifier {
 
   Future<void> updateTransaction(TransactionModel tx) async {
     if (_userId == null) return;
+    _isSavingForm = true;
+    notifyListeners();
+
     await _db.updateTransaction(tx);
     _transactions = await _db.getTransactions(_userId!);
+    _isSavingForm = false;
     notifyListeners();
   }
 
@@ -208,4 +312,3 @@ class BudgetProvider extends ChangeNotifier {
     }
   }
 }
-

@@ -3,52 +3,20 @@ import 'package:provider/provider.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../providers/app_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/budget_provider.dart';
-import '../../services/inflation_service.dart';
 import '../../widgets/inflation_card.dart';
 import '../../widgets/transaction_tile.dart';
 import '../transactions/add_transaction_screen.dart';
 
-/// Home dashboard tab showing live PKR balance, budget progress,
-/// the simple World Bank inflation card, and recent transactions.
-class HomeScreen extends StatefulWidget {
-  final bool isDarkMode;
-  final VoidCallback onToggleTheme;
-
-  const HomeScreen({
-    super.key,
-    required this.isDarkMode,
-    required this.onToggleTheme,
-  });
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  final InflationService _inflationService = InflationService();
-  InflationInfo? _inflationInfo;
-  bool _loadingInflation = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadInflation();
-  }
-
-  Future<void> _loadInflation() async {
-    setState(() => _loadingInflation = true);
-    final info = await _inflationService.fetchLatestInflation();
-    if (!mounted) return;
-    setState(() {
-      _inflationInfo = info;
-      _loadingInflation = false;
-    });
-  }
+/// Home dashboard tab using Provider for all state (no setState).
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
     final user = context.watch<AuthProvider>().currentUser;
     final budgetProvider = context.watch<BudgetProvider>();
     final textTheme = Theme.of(context).textTheme;
@@ -60,13 +28,13 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text('Hi, ${user?.name ?? 'User'}'),
         actions: [
           IconButton(
-            tooltip: widget.isDarkMode ? 'Light mode' : 'Dark mode',
+            tooltip: app.isDarkMode ? 'Light mode' : 'Dark mode',
             icon: Icon(
-              widget.isDarkMode
+              app.isDarkMode
                   ? Icons.light_mode_outlined
                   : Icons.dark_mode_outlined,
             ),
-            onPressed: widget.onToggleTheme,
+            onPressed: () => context.read<AppProvider>().toggleTheme(),
           ),
           IconButton(
             tooltip: 'Log out',
@@ -87,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _loadInflation,
+          onRefresh: () => context.read<AppProvider>().loadInflation(),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
             children: [
@@ -150,9 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               // Simple World Bank API Card (External API requirement)
               InflationCard(
-                info: _inflationInfo,
-                isLoading: _loadingInflation,
-                onRefresh: _loadInflation,
+                info: app.inflationInfo,
+                isLoading: app.loadingInflation,
+                onRefresh: () => context.read<AppProvider>().loadInflation(),
               ),
               const SizedBox(height: 16),
               Text(
@@ -214,7 +182,10 @@ class _MonthlyBudgetMiniCard extends StatelessWidget {
   final double spent;
   final double limit;
 
-  const _MonthlyBudgetMiniCard({required this.spent, required this.limit});
+  const _MonthlyBudgetMiniCard({
+    required this.spent,
+    required this.limit,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -222,8 +193,8 @@ class _MonthlyBudgetMiniCard extends StatelessWidget {
     final color = ratio >= 1.0
         ? AppTheme.expenseColor
         : ratio >= 0.8
-        ? AppTheme.warningColor
-        : AppTheme.incomeColor;
+            ? AppTheme.warningColor
+            : AppTheme.incomeColor;
 
     return Card(
       child: Padding(
