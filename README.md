@@ -34,7 +34,7 @@ budget-planner/
 │   ├── proposal.md        # 1-page project proposal
 │   ├── documentation.md   # Technical docs, architecture & DB schema
 │   ├── user_manual.md     # Step-by-step user guide with screenshot slots
-│   ├── slides_outline.md  # 12-slide viva presentation outline
+│   ├── Budget_Planner_Presentation.pptx # 12-slide viva presentation with screenshots
 │   └── screenshots/       # App screenshots for manual & slides
 ├── lib/
 │   ├── core/              # Constants (PKR-only), themes, formatters
@@ -89,4 +89,4 @@ For an archive build, open `ios/Runner.xcworkspace` in Xcode, select a signing t
 - [Project Proposal](docs/proposal.md)
 - [Technical Documentation](docs/documentation.md)
 - [User Manual](docs/user_manual.md)
-- [Viva Slides Outline](docs/slides_outline.md)
+- [Viva Presentation Slides (PPTX)](docs/Budget_Planner_Presentation.pptx)
