@@ -1,20 +1,20 @@
 # Budget Planner
 
-An offline-first cross-platform **Personal Finance & Budget Tracker** built with **Flutter**, developed for the **Mobile Application Development** course project. Exclusively designed for **PKR (Pakistani Rupee / Rs.)** budgeting, with live **Pakistan CPI inflation insights** powered by the World Bank API.
+An offline-first cross-platform **Personal Finance & Budget Tracker** built with **Flutter**, developed for the **Mobile Application Development** course project. Exclusively designed for **PKR (Pakistani Rupee / Rs.)** budgeting, with a simple **Pakistan inflation card** powered by the World Bank API.
 
 > **Repository:** https://github.com/abdulsmeed-dev/budget-planner  
 > **Deadline:** 31 December 2026
 
-## Planned Features
+## Features
 
-- **Local Authentication:** Sign-up, sign-in, logout, and persistent sessions with salted SHA-256 hashing in SQLite (`sqflite` + `crypto` + `shared_preferences`).
-- **PKR Income & Expense CRUD:** Track transactions exclusively in PKR (`Rs.`) with categories, notes, dates, search, and filters.
-- **Monthly & Category Budgets:** Track overall and per-category limits in PKR with progress indicators and a daily **Safe-to-Spend** calculator.
-- **Simple Pakistan Inflation Card (External API):** Fetches Pakistan's latest annual inflation rate from the [World Bank Open Data API](https://api.worldbank.org/v2/country/PK/indicator/FP.CPI.TOTL.ZG?format=json&per_page=5) (free, no API key) and caches it in `SharedPreferences` for offline viewing.
-- **Push Notifications (Mobile Feature):** Local budget alerts (80% warning & 100% limit reached) and optional daily expense reminders.
+- **Branded Splash Screen:** Teal `#0D9488` splash screen with matching Android launch background.
+- **Local Authentication:** Sign-up, sign-in, logout, and persistent sessions with email-salted SHA-256 hashing in SQLite (`sqflite` + `crypto` + `shared_preferences`).
+- **PKR Income & Expense CRUD:** Add, edit, delete (swipe or button), search, and filter transactions exclusively in PKR (`Rs.`).
+- **Monthly & Category Budgets:** Set `Overall` and per-category monthly limits in PKR with color-coded progress bars and a daily **Safe-to-Spend Today** estimate.
+- **Push Notifications (Mobile Feature):** Local budget alerts automatically triggered when spending reaches **80%** or **100%** of a limit.
 - **Receipt Camera Integration (Mobile Feature):** Capture or attach receipt images from the camera or gallery.
-- **Charts & Export:** Simple category pie chart (`fl_chart`) and CSV report sharing.
-- **Light & Dark Mode:** Clean Material 3 UI responsive across Android and iOS.
+- **Pakistan Inflation Card (External API):** Simple `GET` call to the [World Bank Open Data API](https://api.worldbank.org/v2/country/PK/indicator/FP.CPI.TOTL.ZG?format=json&per_page=5) (free, no API key) cached in `SharedPreferences` for offline use.
+- **Reports & Export:** Category breakdown pie chart (`fl_chart`), one-tap CSV export & share (`csv` + `share_plus`), and persistent **Light & Dark Mode**.
 
 ## Tech Stack
 
@@ -23,7 +23,7 @@ An offline-first cross-platform **Personal Finance & Budget Tracker** built with
 - **Local Storage:** `sqflite`, `path`, `shared_preferences`
 - **Networking / API:** `http` → World Bank Pakistan CPI Inflation API
 - **Charts & Formatting:** `fl_chart`, `intl`
-- **Notifications & Camera:** `flutter_local_notifications`, `timezone`, `image_picker`, `path_provider`
+- **Notifications & Camera:** `flutter_local_notifications` (`^22.3.3`), `image_picker`, `path_provider`
 - **Export:** `csv`, `share_plus`
 
 ## Folder Structure
@@ -32,22 +32,25 @@ An offline-first cross-platform **Personal Finance & Budget Tracker** built with
 budget-planner/
 ├── docs/
 │   ├── proposal.md        # 1-page project proposal
+│   ├── documentation.md   # Technical docs, architecture & DB schema
+│   ├── user_manual.md     # Step-by-step user guide with screenshot slots
+│   ├── slides_outline.md  # 12-slide viva presentation outline
 │   └── screenshots/       # App screenshots for manual & slides
 ├── lib/
-│   ├── core/              # Constants (PKR-only), themes, formatters, helpers
-│   ├── models/            # Data models (User, Transaction, Budget, InflationEntry)
-│   ├── providers/         # ChangeNotifier state providers
-│   ├── screens/           # Feature screens (auth, dashboard, transactions, budgets, analytics, settings)
-│   ├── services/          # SQLite DB, auth, inflation API, notifications, receipts, CSV export
-│   └── widgets/           # Reusable UI components
-└── test/                  # Unit and widget tests
+│   ├── core/              # Constants (PKR-only), themes, formatters
+│   ├── models/            # Data models (User, Transaction, Budget)
+│   ├── providers/         # ChangeNotifier providers (Auth, Budget)
+│   ├── screens/           # Splash, auth, home, transactions, budgets, reports
+│   ├── services/          # SQLite DB, auth, inflation API, notifications, receipts, CSV
+│   └── widgets/           # Reusable UI widgets
+└── test/                  # Automated unit tests
 ```
 
 ## Getting Started
 
 ### Prerequisites
 - Flutter SDK `>= 3.44` (Dart `>= 3.12`)
-- Android Studio / Android SDK (for Android emulator or APK builds)
+- Android Studio / Android SDK 36 (for Android emulator or APK builds)
 - macOS + Xcode (for iOS Simulator / iOS device builds)
 
 ### Run Locally
@@ -58,11 +61,19 @@ flutter pub get
 flutter run
 ```
 
+### Run Tests & Analyzer
+```bash
+flutter analyze
+flutter test
+```
+
 ### Build Android APK
 ```bash
 flutter build apk --release
 ```
 Output APK: `build/app/outputs/flutter-apk/app-release.apk`
+
+> **Note:** `android/gradle.properties` sets `kotlin.incremental=false` so Windows builds work reliably even when the project and Pub cache are on different drives.
 
 ### Build / Run on iOS (macOS + Xcode)
 ```bash
@@ -71,14 +82,11 @@ pod install
 cd ..
 flutter run -d ios
 ```
-For an archive build, open `ios/Runner.xcworkspace` in Xcode, select a signing team, and run **Product → Archive**.
-
-## Team & Git Workflow
-
-- `main`: stable, tested branch for milestones and submission
-- `dev`: integration branch
-- `feat/*`: feature branches split equitably between **Student 1 (UI/UX & Navigation)** and **Student 2 (Data, API & Mobile Services)**
+For an archive build, open `ios/Runner.xcworkspace` in Xcode, select a signing team, and run **Product → Archive**. Foreground notification support is configured in `ios/Runner/AppDelegate.swift`.
 
 ## Documentation
 
 - [Project Proposal](docs/proposal.md)
+- [Technical Documentation](docs/documentation.md)
+- [User Manual](docs/user_manual.md)
+- [Viva Slides Outline](docs/slides_outline.md)
