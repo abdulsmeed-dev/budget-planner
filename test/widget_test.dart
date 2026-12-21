@@ -1,30 +1,33 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:budget_planner/main.dart';
+import 'package:budget_planner/core/formatters.dart';
+import 'package:budget_planner/services/auth_service.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('AppFormatters', () {
+    test('formats PKR amounts with comma separators', () {
+      expect(AppFormatters.formatPkr(0), 'Rs. 0');
+      expect(AppFormatters.formatPkr(12500), 'Rs. 12,500');
+      expect(AppFormatters.formatPkr(-450.5), '-Rs. 450.5');
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('formats ISO dates and month keys', () {
+      final date = DateTime(2026, 12, 21);
+      expect(AppFormatters.toIsoDate(date), '2026-12-21');
+      expect(AppFormatters.toMonthKey(date), '2026-12');
+    });
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('AuthService', () {
+    test('hashes passwords consistently and uses email as salt', () {
+      final auth = AuthService();
+      final hashA = auth.hashPassword('alice@test.com', 'secret123');
+      final hashARepeat = auth.hashPassword('ALICE@test.com ', 'secret123');
+      final hashB = auth.hashPassword('bob@test.com', 'secret123');
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      expect(hashA, equals(hashARepeat));
+      expect(hashA, isNot(equals(hashB)));
+      expect(hashA, isNot(equals('secret123')));
+    });
   });
 }
