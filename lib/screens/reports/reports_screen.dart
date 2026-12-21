@@ -25,6 +25,32 @@ class ReportsScreen extends StatelessWidget {
     Color(0xFF64748B),
   ];
 
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log Out'),
+        content: const Text('Are you sure you want to log out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Log Out',
+              style: TextStyle(color: AppTheme.expenseColor),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await context.read<AuthProvider>().logout();
+    }
+  }
+
   Future<void> _exportCsv(BuildContext context) async {
     final transactions = context.read<BudgetProvider>().transactions;
     if (transactions.isEmpty) {
@@ -86,7 +112,7 @@ class ReportsScreen extends StatelessWidget {
                       )
                     else ...[
                       SizedBox(
-                        height: 200,
+                        height: 176,
                         child: PieChart(
                           PieChartData(
                             sectionsSpace: 2,
@@ -183,7 +209,7 @@ class ReportsScreen extends StatelessWidget {
                       'Log Out',
                       style: TextStyle(color: AppTheme.expenseColor),
                     ),
-                    onTap: () => context.read<AuthProvider>().logout(),
+                    onTap: () => _confirmLogout(context),
                   ),
                 ],
               ),

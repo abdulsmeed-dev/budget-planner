@@ -71,10 +71,13 @@ class TransactionsScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Expanded(
               child: filtered.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
-                        'No matching transactions found.',
-                        style: TextStyle(color: Colors.grey),
+                        provider.transactions.isEmpty
+                            ? 'No transactions yet.\nTap + to add your first PKR entry.'
+                            : 'No matching transactions found.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.grey),
                       ),
                     )
                   : ListView.builder(
@@ -98,6 +101,31 @@ class TransactionsScreen extends StatelessWidget {
                               color: Colors.white,
                             ),
                           ),
+                          confirmDismiss: (_) async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('Delete Transaction'),
+                                content: Text('Delete "${tx.title}"?'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    child: const Text(
+                                      'Delete',
+                                      style: TextStyle(
+                                        color: AppTheme.expenseColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                            return confirmed ?? false;
+                          },
                           onDismissed: (_) {
                             if (tx.id != null) {
                               context

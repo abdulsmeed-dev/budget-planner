@@ -120,6 +120,8 @@ class BudgetProvider extends ChangeNotifier {
   /// Loads transactions and current-month budgets for the logged-in user.
   Future<void> loadForUser(int? userId) async {
     _userId = userId;
+    _searchQuery = '';
+    _typeFilter = 'all';
     if (userId == null) {
       _transactions = [];
       _budgets = [];
@@ -237,10 +239,21 @@ class BudgetProvider extends ChangeNotifier {
     _isSavingForm = true;
     notifyListeners();
 
+    final beforeOverall = spentInCategory('Overall');
+    final beforeCategory = spentInCategory(tx.category);
+
     await _db.updateTransaction(tx);
     _transactions = await _db.getTransactions(_userId!);
     _isSavingForm = false;
     notifyListeners();
+
+    if (!tx.isIncome && tx.date.startsWith(_selectedMonth)) {
+      await _checkBudgetAlerts(
+        category: tx.category,
+        beforeCategory: beforeCategory,
+        beforeOverall: beforeOverall,
+      );
+    }
   }
 
   Future<void> deleteTransaction(int id) async {

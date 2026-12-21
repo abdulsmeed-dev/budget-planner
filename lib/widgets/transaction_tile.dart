@@ -77,6 +77,8 @@ class TransactionTile extends StatelessWidget {
         ),
         subtitle: Text(
           '${transaction.category} • ${AppFormatters.toReadableDate(transaction.date)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         trailing: Text(
           '$sign${AppFormatters.formatPkr(transaction.amount)}',

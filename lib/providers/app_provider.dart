@@ -69,3 +69,4 @@ class AppProvider extends ChangeNotifier {
     super.dispose();
   }
 }
+

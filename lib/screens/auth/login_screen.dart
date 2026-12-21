@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import 'signup_screen.dart';
@@ -92,7 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: (value) {
                       final text = value?.trim() ?? '';
                       if (text.isEmpty) return 'Please enter your email';
-                      if (!text.contains('@')) return 'Enter a valid email';
+                      if (!AppFormatters.isValidEmail(text)) {
+                        return 'Enter a valid email address';
+                      }
                       return null;
                     },
                   ),

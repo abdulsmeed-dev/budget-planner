@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:budget_planner/core/formatters.dart';
 import 'package:budget_planner/models/budget_model.dart';
 import 'package:budget_planner/models/transaction_model.dart';
+import 'package:budget_planner/providers/budget_provider.dart';
 import 'package:budget_planner/services/auth_service.dart';
 import 'package:budget_planner/services/export_service.dart';
 
@@ -12,6 +13,19 @@ void main() {
       expect(AppFormatters.formatPkr(0), 'Rs. 0');
       expect(AppFormatters.formatPkr(12500), 'Rs. 12,500');
       expect(AppFormatters.formatPkr(-450.5), '-Rs. 450.5');
+    });
+
+    test('formats editable amounts without trailing .0', () {
+      expect(AppFormatters.formatEditableAmount(650.0), '650');
+      expect(AppFormatters.formatEditableAmount(650.5), '650.5');
+    });
+
+    test('validates email addresses strictly', () {
+      expect(AppFormatters.isValidEmail('ali@example.com'), true);
+      expect(AppFormatters.isValidEmail('ali@'), false);
+      expect(AppFormatters.isValidEmail('@example.com'), false);
+      expect(AppFormatters.isValidEmail('ali example@test.com'), false);
+      expect(AppFormatters.isValidEmail('invalid'), false);
     });
 
     test('formats ISO dates and month keys', () {
@@ -75,6 +89,41 @@ void main() {
       final csvText = ExportService.buildCsv([tx]);
       expect(csvText, contains('Date,Title,Type,Category,Amount (PKR),Note'));
       expect(csvText, contains('2026-12-21,Bus Pass,expense,Transport,1200.00'));
+    });
+
+    test('ExportService properly quotes notes containing commas', () {
+      const tx = TransactionModel(
+        userId: 1,
+        title: 'Lunch',
+        amount: 500,
+        type: 'expense',
+        category: 'Food & Dining',
+        date: '2026-12-21',
+        note: 'Burger, fries',
+      );
+      final csvText = ExportService.buildCsv([tx]);
+      expect(csvText, contains('"Burger, fries"'));
+    });
+  });
+
+  group('BudgetProvider form & filter state', () {
+    test('updates form type and resets category to matching list', () {
+      final provider = BudgetProvider();
+      expect(provider.formType, 'expense');
+      provider.setFormType('income');
+      expect(provider.formType, 'income');
+      expect(provider.formCategory, 'Allowance');
+      provider.setFormType('expense');
+      expect(provider.formCategory, 'Food & Dining');
+    });
+
+    test('resets search and type filter when loading null user', () async {
+      final provider = BudgetProvider();
+      provider.setSearchQuery('lunch');
+      provider.setTypeFilter('expense');
+      await provider.loadForUser(null);
+      expect(provider.searchQuery, '');
+      expect(provider.typeFilter, 'all');
     });
   });
 }

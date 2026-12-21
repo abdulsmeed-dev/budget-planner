@@ -22,81 +22,118 @@ class BudgetsScreen extends StatelessWidget {
         .setBudgetDialogCategory(initialCategory ?? options.first);
 
     final limitController = TextEditingController(
-      text: initialLimit?.toStringAsFixed(0) ?? '',
+      text: initialLimit == null
+          ? ''
+          : AppFormatters.formatEditableAmount(initialLimit),
     );
     final formKey = GlobalKey<FormState>();
 
-    await showDialog<void>(
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => Consumer<BudgetProvider>(
+          builder: (context, budgetProvider, _) => AlertDialog(
+            title: const Text('Set Monthly Budget'),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: budgetProvider.budgetDialogCategory,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: options
+                        .map(
+                          (cat) => DropdownMenuItem(value: cat, child: Text(cat)),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        context
+                            .read<BudgetProvider>()
+                            .setBudgetDialogCategory(value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: limitController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Monthly Limit (PKR)',
+                      prefixText: 'Rs. ',
+                    ),
+                    validator: (value) {
+                      final parsed = double.tryParse(value?.trim() ?? '');
+                      if (parsed == null || !parsed.isFinite || parsed <= 0) {
+                        return 'Enter a valid amount';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(90, 40),
+                ),
+                onPressed: () async {
+                  if (!formKey.currentState!.validate()) return;
+                  final limit = double.parse(limitController.text.trim());
+                  await context.read<BudgetProvider>().saveBudget(
+                        category: budgetProvider.budgetDialogCategory,
+                        monthlyLimit: limit,
+                      );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      limitController.dispose();
+    }
+  }
+
+  Future<void> _confirmDeleteBudget(
+    BuildContext context,
+    BudgetModel budget,
+  ) async {
+    final id = budget.id;
+    if (id == null) return;
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => Consumer<BudgetProvider>(
-        builder: (context, budgetProvider, _) => AlertDialog(
-          title: const Text('Set Monthly Budget'),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: budgetProvider.budgetDialogCategory,
-                  decoration: const InputDecoration(labelText: 'Category'),
-                  items: options
-                      .map(
-                        (cat) => DropdownMenuItem(value: cat, child: Text(cat)),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      context
-                          .read<BudgetProvider>()
-                          .setBudgetDialogCategory(value);
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: limitController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Monthly Limit (PKR)',
-                    prefixText: 'Rs. ',
-                  ),
-                  validator: (value) {
-                    final parsed = double.tryParse(value?.trim() ?? '');
-                    if (parsed == null || parsed <= 0) {
-                      return 'Enter a valid amount';
-                    }
-                    return null;
-                  },
-                ),
-              ],
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Budget'),
+        content: Text('Delete monthly limit for "${budget.category}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppTheme.expenseColor),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(90, 40),
-              ),
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                final limit = double.parse(limitController.text.trim());
-                await context.read<BudgetProvider>().saveBudget(
-                      category: budgetProvider.budgetDialogCategory,
-                      monthlyLimit: limit,
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
+        ],
       ),
     );
+    if (confirmed == true && context.mounted) {
+      await context.read<BudgetProvider>().deleteBudget(id);
+    }
   }
 
   @override
@@ -176,11 +213,7 @@ class BudgetsScreen extends StatelessWidget {
                     initialCategory: budget.category,
                     initialLimit: budget.monthlyLimit,
                   ),
-                  onDelete: () {
-                    if (budget.id != null) {
-                      context.read<BudgetProvider>().deleteBudget(budget.id!);
-                    }
-                  },
+                  onDelete: () => _confirmDeleteBudget(context, budget),
                 ),
               ),
           ],

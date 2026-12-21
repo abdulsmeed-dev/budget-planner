@@ -26,6 +26,7 @@ class DatabaseHelper {
     return openDatabase(
       path,
       version: 1,
+      onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _onCreate,
     );
   }

@@ -35,7 +35,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final tx = widget.existing;
     if (tx != null) {
       _titleController.text = tx.title;
-      _amountController.text = tx.amount.toString();
+      _amountController.text = AppFormatters.formatEditableAmount(tx.amount);
       _noteController.text = tx.note ?? '';
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -54,11 +54,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _pickDate() async {
     final provider = context.read<BudgetProvider>();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final initial = provider.formDate.isAfter(today)
+        ? today
+        : provider.formDate;
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: provider.formDate,
+      initialDate: initial,
       firstDate: DateTime(2020),
-      lastDate: DateTime(2035),
+      lastDate: today,
     );
     if (picked != null && mounted) {
       context.read<BudgetProvider>().setFormDate(picked);
@@ -115,6 +121,29 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Future<void> _delete() async {
     final id = widget.existing?.id;
     if (id == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Transaction'),
+        content: const Text(
+          'Are you sure you want to delete this transaction?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppTheme.expenseColor),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     await context.read<BudgetProvider>().deleteTransaction(id);
     if (!mounted) return;
     Navigator.pop(context);
@@ -195,7 +224,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ),
                   validator: (value) {
                     final parsed = double.tryParse(value?.trim() ?? '');
-                    if (parsed == null || parsed <= 0) {
+                    if (parsed == null || !parsed.isFinite || parsed <= 0) {
                       return 'Enter a valid amount greater than 0';
                     }
                     return null;

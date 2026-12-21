@@ -6,6 +6,14 @@ class AppFormatters {
   AppFormatters._();
 
   static final NumberFormat _numberFormat = NumberFormat('#,##0.##');
+  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  /// Returns true if [email] looks like a valid address (`user@domain.com`).
+  static bool isValidEmail(String email) => _emailRegex.hasMatch(email.trim());
+
+  /// Formats a numeric amount for editing without trailing `.0` (e.g. `650`).
+  static String formatEditableAmount(double amount) =>
+      amount % 1 == 0 ? amount.toInt().toString() : amount.toString();
 
   /// Formats a numeric amount as PKR, e.g. `Rs. 12,500`.
   static String formatPkr(double amount) {

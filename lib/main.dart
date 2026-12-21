@@ -67,6 +67,7 @@ class _AuthWrapperState extends State<_AuthWrapper> {
       _loadedUserId = userId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        context.read<AppProvider>().setTabIndex(0);
         context.read<BudgetProvider>().loadForUser(userId);
       });
     }
